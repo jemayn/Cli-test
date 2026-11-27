@@ -127,21 +127,31 @@ jobs:
         # Path: $.TaskId", deployment bb9340b9-bee9-4889-970b-a969ff4a8130, 27-11-2026).
         # Live's Deploy schema is NOT refreshed from the .uda files while this is in place.
         # Remove once Cloud is fixed.
+        env:
+          ARTIFACT_ID: ${{ needs.deploy-test.outputs.artifact_id }}
         run: |
+          # Record the deployment ID even when the deploy fails or times out (the CLI still
+          # prints its JSON), so the reject step can target it instead of leaving it waiting.
+          set +e
           umbraco cloud deployments deploy \
             --environment live \
             --slot \
             --no-schema-extraction \
-            --artifact-id "${{ needs.deploy-test.outputs.artifact_id }}" \
+            --artifact-id "$ARTIFACT_ID" \
+            --max-swap-wait 30m \
             --message "$(git log -1 --format='%s (%h)')" \
             --output json \
-            --no-progress | tee slot.json
-          id="$(jq -r '.deploymentId // empty' slot.json)"
+            --no-progress > slot.json
+          status=$?
+          set -e
+          cat slot.json
+          id="$(jq -r '.deploymentId // empty' slot.json 2>/dev/null || true)"
+          if [[ -n "$id" ]]; then echo "deployment_id=$id" >> "$GITHUB_OUTPUT"; fi
+          if (( status != 0 )); then exit "$status"; fi
           if [[ -z "$id" ]]; then
             echo "::error::No deploymentId in the deploy output; not swapping."
             exit 1
           fi
-          echo "deployment_id=$id" >> "$GITHUB_OUTPUT"
 
       - name: Smoke check slot
         run: .github/scripts/smoke.sh "$SLOT_URL" "${{ github.sha }}"
