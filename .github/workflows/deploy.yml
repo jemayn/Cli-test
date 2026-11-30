@@ -18,8 +18,8 @@ env:
   UMBRACO_CLOUD_API_URL: https://api.dev-cloud.umbraco.com
   UMBRACO_CLOUD_API_KEY: ${{ secrets.UMBRACO_CLOUD_API_KEY }}
   UMBRACO_CLOUD_PROJECT_ID: ${{ secrets.UMBRACO_CLOUD_PROJECT_ID }}
-  # Pinned: the CLI is an alpha and can change flags between builds. Bump deliberately.
-  UMBRACO_CLI_VERSION: 0.1.1-alpha.58.g7ba0e32
+  # Latest prerelease: the MyGet feed only keeps the newest alpha, so a pinned version
+  # disappears (alpha.58 did, 30-11-2026). Each run logs the version it installed.
   UMBRACO_CLI_FEED: https://www.myget.org/F/umbracoprereleases/api/v3/index.json
   DOTNET_VERSION: 10.0.x
   TEST_URL: https://test-cli-test.euwest01.rainbowsrock.net
@@ -77,7 +77,7 @@ jobs:
 
       - name: Install Umbraco CLI
         run: |
-          dotnet tool install --global Umbraco.Cli --version "$UMBRACO_CLI_VERSION" --add-source "$UMBRACO_CLI_FEED"
+          dotnet tool install --global Umbraco.Cli --prerelease --add-source "$UMBRACO_CLI_FEED"
           umbraco --version
 
       - name: Deploy to test
@@ -117,7 +117,7 @@ jobs:
 
       - name: Install Umbraco CLI
         run: |
-          dotnet tool install --global Umbraco.Cli --version "$UMBRACO_CLI_VERSION" --add-source "$UMBRACO_CLI_FEED"
+          dotnet tool install --global Umbraco.Cli --prerelease --add-source "$UMBRACO_CLI_FEED"
           umbraco --version
 
       - name: Deploy to live slot
